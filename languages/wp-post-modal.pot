@@ -1,0 +1,182 @@
+# Copyright (C) 2026 Allure Web Solutions
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: WP Post Popup 3.8.0\n"
+"Report-Msgid-Bugs-To: https://allurewebsolutions.com/contact\n"
+"POT-Creation-Date: 2026-12-29 15:52:00+00:00\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"PO-Revision-Date: 2026-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"X-Domain: wp-post-modal\n"
+
+#: admin/class-wp-post-modal-admin.php:154
+msgid "WP Post Popup Settings"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:155
+msgid "WP Post Popup"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:170
+msgid "General"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:178
+msgid "Container ID"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:188
+msgid "Close Button"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:198
+msgid "Set Custom Modal Link Class"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:208
+msgid "Breakpoint"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:218
+msgid "Activate basic styling"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:228
+msgid "Disable body scrolling"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:238
+msgid "Show animated loader"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:248
+msgid "Dynamically update URL in address bar when modal is open"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:258
+msgid "Disable Visual Editor Button"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:268
+msgid "Use Rest API Method"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:278
+msgid "Use iFrame Method for external links"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:288
+msgid "Disable native content wrapping"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:298
+msgid "Styling Example"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:435
+msgid "Default is 'modal-ready'"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:439
+msgid "Optional: Set the ID of the container that you want popped up. By default, this plugin wraps the_content() of any Post/Page with a div that has the ID of \"modal-ready\". If you change this value, your content will still be wrapped in modal-ready, but the popup will use your custom ID defined here. Be careful as not all IDs will work."
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:461
+msgid "Default is '×'"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:484
+msgid "Default is 'modal-link'"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:487
+msgid "Override the default modal link class."
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:509
+msgid "Enter number without 'px'"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:513
+msgid "Below this value, the popup link will redirect to the page instead of opening the popup. Enter \"0\" if you want the popup to work on all screen sizes. If left blank, the default breakpoint is 768px."
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:539
+msgid "See CSS used for basic styling"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:565
+msgid "Disable body scrolling when popup is open. Note: This will cause the body position to jump when the popup is open and to scroll back to the previous position when the popup is closed."
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:641
+msgid "A few options for the WP Post Popup plugin."
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:653
+msgid "WP Post Popup styling example"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:676
+msgid "Use this if your content is loading slow and you aren't using custom templates."
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:702
+msgid "Use this if you want to load non-basic content pages into an iframe (for example, a Google Spreadsheet). Alternatively, add the class <code>iframe</code> to your modal-link."
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:731
+msgid "Use this if you want to disable the native wrapping of <code>the_content()</code> with the 'modal-ready' div. If this doesn't make sense, you can leave this unchecked."
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:763
+msgid "Settings"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:800
+msgid "Thanks for installing WP Post Popup!"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:805
+msgid "Please %s to leave a review."
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:814
+msgid "click here"
+msgstr ""
+
+#: admin/class-wp-post-modal-admin.php:829
+msgid "Unauthorized"
+msgstr ""
+
+#: public/class-wp-post-modal-public.php:123
+msgid "Popup Dialog"
+msgstr ""
+
+#: public/class-wp-post-modal-public.php:125
+msgid "Close"
+msgstr ""
+
+#: public/class-wp-post-modal-public.php:170
+msgid "Post slug is required."
+msgstr ""
+
+#: public/class-wp-post-modal-public.php:186
+msgid "Post not found."
+msgstr ""
+
+#: public/class-wp-post-modal-public.php:194
+msgid "Post is password protected."
+msgstr ""
+
+#: public/class-wp-post-modal-public.php:202
+msgid "Post is not published."
+msgstr ""
+
+#: public/class-wp-post-modal-public.php:210
+msgid "Post is empty."
+msgstr ""

@@ -1,396 +1,411 @@
 (function ($) {
-  "use strict";
+	'use strict';
 
-  // added to support accessibility for screen reader users
-  var clickedURL;
+	// Added to support accessibility for screen reader users.
+	var clickedURL = null;
+	var trapFocusHandler = null;
 
-  // Check if URL is external function
-  $.fn.isExternal = function () {
-    var host = window.location.hostname;
-    var link = $("<a>", {
-      href: this.attr("href"),
-    })[0].hostname;
-    return link !== host;
-  };
+	// Check if URL is external.
+	$.fn.isExternal = function () {
+		var href = this.attr('href');
+		if (!href) {
+			return false;
+		}
+		try {
+			var parsed = new URL(href, window.location.href);
+			return parsed.hostname !== window.location.hostname;
+		} catch (e) {
+			return false;
+		}
+	};
 
-  // Trapping user in modal for web accessibility
-  function trapFocus() {
-    $(".close-modal").focus();
+	// Check whether a URL has a safe http/https scheme.
+	function isSafeHttpUrl(rawUrl) {
+		if (!rawUrl) {
+			return false;
+		}
+		try {
+			var parsed = new URL(rawUrl, window.location.href);
+			return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+		} catch (e) {
+			return false;
+		}
+	}
 
-    var focusableEls = document.querySelectorAll(
-        '.wp-post-modal a[href]:not([disabled]), .wp-post-modal button:not([disabled]), .wp-post-modal textarea:not([disabled]), .wp-post-modal input[type="text"]:not([disabled]), .wp-post-modal input[type="radio"]:not([disabled]), .wp-post-modal input[type="checkbox"]:not([disabled]), .wp-post-modal select:not([disabled])'
-      ),
-      firstFocusableEl = focusableEls[0],
-      lastFocusableEl = focusableEls[focusableEls.length - 1];
+	// Check whether a URL points to the same origin.
+	function isSameOriginUrl(rawUrl) {
+		if (!rawUrl) {
+			return false;
+		}
+		try {
+			var parsed = new URL(rawUrl, window.location.href);
+			return parsed.origin === window.location.origin;
+		} catch (e) {
+			return false;
+		}
+	}
 
-    document.addEventListener("keydown", function (e) {
-      var isTabPressed = e.key === "Tab" || e.keyCode === 9;
+	// Remove focus trap listener when modal closes.
+	function releaseFocusTrap() {
+		if (trapFocusHandler) {
+			document.removeEventListener('keydown', trapFocusHandler);
+			trapFocusHandler = null;
+		}
+	}
 
-      if (!isTabPressed) return;
+	// Trap focus inside the modal for keyboard accessibility.
+	function trapFocus() {
+		releaseFocusTrap();
+		$('.close-modal').trigger('focus');
 
-      if (e.shiftKey && isTabPressed) {
-        /* shift + tab */ if (document.activeElement === firstFocusableEl) {
-          lastFocusableEl.focus();
-          e.preventDefault();
-        }
-      } else if (isTabPressed) {
-        /* tab */ if (document.activeElement === lastFocusableEl) {
-          firstFocusableEl.focus();
-          e.preventDefault();
-        }
-      }
-    });
-  }
+		var focusableEls = document.querySelectorAll(
+			'.wp-post-modal a[href]:not([disabled]), .wp-post-modal button:not([disabled]), .wp-post-modal textarea:not([disabled]), .wp-post-modal input[type="text"]:not([disabled]), .wp-post-modal input[type="radio"]:not([disabled]), .wp-post-modal input[type="checkbox"]:not([disabled]), .wp-post-modal select:not([disabled])'
+		);
 
-  // Check if modal is open
-  function popupOpen() {
-    return $(".modal-wrapper").hasClass("show");
-  }
+		if (!focusableEls.length) {
+			return;
+		}
 
-  // Basename function for JS
-  function basename(path, suffix) {
-    var b = path;
-    var lastChar = b.charAt(b.length - 1);
-    if (lastChar === "/" || lastChar === "\\") {
-      b = b.slice(0, -1);
-    }
-    b = b.replace(/^.*[/\\]/g, "");
-    if (
-      typeof suffix === "string" &&
-      b.substr(b.length - suffix.length) === suffix
-    ) {
-      b = b.substr(0, b.length - suffix.length);
-    }
-    return b;
-  }
+		var firstFocusableEl = focusableEls[0];
+		var lastFocusableEl = focusableEls[focusableEls.length - 1];
 
-  // Get URL Paramenters
-  var getUrlParameter = function getUrlParameter(sParam) {
-    var sPageURL = decodeURIComponent(window.location.search.substring(1)),
-      sURLVariables = sPageURL.split("&"),
-      sParameterName,
-      i;
+		trapFocusHandler = function (e) {
+			var isTabPressed = e.key === 'Tab' || e.keyCode === 9;
+			if (!isTabPressed) {
+				return;
+			}
 
-    for (i = 0; i < sURLVariables.length; i++) {
-      sParameterName = sURLVariables[i].split("=");
+			if (e.shiftKey) {
+				if (document.activeElement === firstFocusableEl) {
+					lastFocusableEl.focus();
+					e.preventDefault();
+				}
+			} else if (document.activeElement === lastFocusableEl) {
+				firstFocusableEl.focus();
+				e.preventDefault();
+			}
+		};
 
-      if (sParameterName[0] === sParam) {
-        return sParameterName[1] === undefined ? true : sParameterName[1];
-      }
-    }
-  };
+		document.addEventListener('keydown', trapFocusHandler);
+	}
 
-  // Suppress modal link redirect in WP Customizer
-  function modalCustomizer() {
-    if (typeof wp.customize !== "undefined") {
-      var body = $("body");
-      body.off("click.preview");
+	// Check if modal is open.
+	function popupOpen() {
+		return $('.modal-wrapper').hasClass('show');
+	}
 
-      body.on(
-        "click.preview",
-        `a[href]:not(.${fromPHP.modalLinkClass})`,
-        function (e) {
-          var link = $(this);
-          e.preventDefault();
-          wp.customize.preview.send("scroll", 0);
-          wp.customize.preview.send("url", link.prop("href"));
-        }
-      );
-    }
-  }
+	// Basename helper.
+	function basename(path, suffix) {
+		var b = String(path || '');
+		var lastChar = b.charAt(b.length - 1);
+		if (lastChar === '/' || lastChar === '\\') {
+			b = b.slice(0, -1);
+		}
+		b = b.replace(/^.*[/\\]/g, '');
+		if (typeof suffix === 'string' && b.slice(-suffix.length) === suffix) {
+			b = b.slice(0, -suffix.length);
+		}
+		return b;
+	}
 
-  // Document Ready
-  $(function () {
-    // Detect windows width function
-    var $window = $(window),
-      $document = $(document),
-      scrollPos,
-      currentURL = window.location.pathname,
-      disablePopup = !!window.MSInputMethodContext && !!document.documentMode;
+	// Read URL query parameter safely.
+	function getUrlParameter(paramName) {
+		if (typeof window.URLSearchParams !== 'undefined') {
+			var params = new window.URLSearchParams(window.location.search);
+			if (!params.has(paramName)) {
+				return undefined;
+			}
+			var val = params.get(paramName);
+			return val === '' ? true : val;
+		}
 
-    // Show modal functionality
-    function showModal(postLink, external) {
-      scrollPos = window.pageYOffset;
-      if (fromPHP.disableScrolling) $("body, html").addClass("no-scroll");
-      $(".modal-wrapper").addClass("show");
-      $(".wp-post-modal").addClass("show");
+		var pageURL = window.location.search.substring(1);
+		var urlVariables = pageURL.split('&');
+		for (var i = 0; i < urlVariables.length; i++) {
+			var parameterName = urlVariables[i].split('=');
+			if (decodeURIComponent(parameterName[0]) === paramName) {
+				return parameterName[1] === undefined ? true : decodeURIComponent(parameterName[1]);
+			}
+		}
+		return undefined;
+	}
 
-      // trap focus inside modal
-      setTimeout(function () {
-        trapFocus();
-      }, 1000);
+	// Scroll to an anchor element inside #modal-content if present.
+	function scrollToAnchor(postAnchor) {
+		if (!postAnchor) {
+			return;
+		}
+		setTimeout(function () {
+			var $target = $('#modal-content').find(postAnchor).first();
+			if ($target.length) {
+				var offset = $target.offset();
+				if (offset) {
+					$('.modal-wrapper').animate({ scrollTop: offset.top }, 300);
+				}
+			}
+		}, 200);
+	}
 
-      // update address bar to show url of popup content page
-      if (postLink) {
-        if (postLink.length > 0 && !external) {
-          history.replaceState("", "", postLink);
-        }
-      }
-    }
+	// Build a safe iframe element.
+	function createIframeElement(url) {
+		if (!isSafeHttpUrl(url)) {
+			return $();
+		}
+		return $('<iframe>', {
+			src: url,
+			width: '100%',
+			height: '600',
+			frameborder: '0'
+		});
+	}
 
-    // Close modal functionality
-    function hideModal(currentURL) {
-      var body = $("body");
+	// Suppress modal link redirect in WP Customizer.
+	function modalCustomizer() {
+		if (typeof wp !== 'undefined' && typeof wp.customize !== 'undefined') {
+			var body = $('body');
+			body.off('click.preview');
 
-      // handle scrolling
-      if (body.hasClass("no-scroll")) {
-        body.removeClass("no-scroll");
-        $("html").removeClass("no-scroll");
-        window.scroll(0, scrollPos);
-      }
+			body.on(
+				'click.preview',
+				'a[href]:not(.' + fromPHP.modalLinkClass + ')',
+				function (e) {
+					var link = $(this);
+					e.preventDefault();
+					wp.customize.preview.send('scroll', 0);
+					wp.customize.preview.send('url', link.prop('href'));
+				}
+			);
+		}
+	}
 
-      // hide popup
-      $(".modal-wrapper").removeClass("show").hide();
-      $(".wp-post-modal").removeClass("show");
-      $("#modal-content").empty();
+	// Document ready.
+	$(function () {
+		if (typeof window.fromPHP === 'undefined') {
+			return;
+		}
 
-      // return to previous tab location for screen reader users
-      if (clickedURL) clickedURL.focus();
+		var $window = $(window);
+		var $document = $(document);
+		var scrollPos = 0;
+		var currentURL =
+			window.location.pathname + window.location.search + window.location.hash;
+		var disablePopup = Boolean(window.MSInputMethodContext && document.documentMode);
+		var breakpoint = parseInt(fromPHP.breakpoint, 10) || 0;
+		var loaderUrl = String(fromPHP.pluginUrl || '').replace(/\/+$/, '') + '/images/loading.gif';
 
-      // return original page url in address bar
-      if (window.location.pathname !== currentURL) {
-        history.replaceState("", "", currentURL);
-      }
-    }
+		function buildLoader() {
+			return $('<img>', {
+				class: 'loading',
+				src: loaderUrl,
+				alt: ''
+			});
+		}
 
-    // close modal
-    $document
-      .keyup(function (e) {
-        // close modal when pressing esc
-        if (
-          e.keyCode === 27 &&
-          $(".modal-wrapper").hasClass("show") &&
-          popupOpen()
-        )
-          hideModal(currentURL);
-      })
-      // when clicking anywhere on page
-      .on("click", function (e) {
-        if (popupOpen()) {
-          const currentTargetIsLink =
-            e.target instanceof HTMLAnchorElement ||
-            e.target.parentNode.className.indexOf(fromPHP.modalLinkClass) >=
-              0 ||
-            (e.originalEvent.path &&
-              e.originalEvent.path[1].className === fromPHP.modalLinkClass);
+		// Show modal functionality.
+		function showModal(postLink, external) {
+			scrollPos = window.scrollY || document.documentElement.scrollTop || 0;
+			if (fromPHP.disableScrolling) {
+				$('body, html').addClass('no-scroll');
+			}
+			$('.modal-wrapper').addClass('show');
+			$('.wp-post-modal').addClass('show');
 
-          if (!currentTargetIsLink) hideModal(currentURL);
-        }
-      })
-      // Close modal when clicking on close button
-      .on("click", ".close-modal", function () {
-        if (popupOpen()) hideModal(currentURL);
-      })
-      // when clicking inside of modal don't close
-      .on("click", ".wp-post-modal, .modal-content", function (e) {
-        e.stopPropagation();
-      });
+			setTimeout(function () {
+				trapFocus();
+			}, 300);
 
-    // Initialize entire modal functionality
-    function initModal() {
-      // if the window is greater than breakpoint then show modal, otherwise go to linked page as normal
-      if ($window.width() >= fromPHP.breakpoint) {
-        var modalUrl = getUrlParameter(fromPHP.modalLinkClass);
+			if (postLink && postLink.length > 0 && !external && isSameOriginUrl(postLink)) {
+				window.history.replaceState('', '', postLink);
+			}
+		}
 
-        // if using URL parameter to open modal
-        if (modalUrl) {
-          // show loading animation if styling is turned on
-          if (fromPHP.loader) {
-            $("#modal-content").html(
-              '<img class="loading" src="' +
-                fromPHP.pluginUrl +
-                '/images/loading.gif" />'
-            );
-          }
+		// Close modal functionality.
+		function hideModal(originalURL) {
+			var body = $('body');
 
-          $.get(modalUrl, function (html) {
-            var htmlContent =
-              html.indexOf("<html") > -1
-                ? $(html).find(fromPHP.containerID).html()
-                : html;
+			releaseFocusTrap();
 
-            $("#modal-content").html(htmlContent);
-          });
+			if (body.hasClass('no-scroll')) {
+				body.removeClass('no-scroll');
+				$('html').removeClass('no-scroll');
+				window.scrollTo(0, scrollPos);
+			}
 
-          // show modal
-          $(".modal-wrapper").fadeIn("fast", showModal);
-        }
+			$('.modal-wrapper').removeClass('show').hide();
+			$('.wp-post-modal').removeClass('show');
+			$('#modal-content').empty();
 
-        // When clicking a modal-link
-        $("body").on("click", `.${fromPHP.modalLinkClass}`, function (e) {
-          // Define variables
-          var modalContent = $("#modal-content");
-          var $this =
-            $(this).attr("href") !== undefined
-              ? $(this)
-              : $(this).find("a").first();
-          var postLink = $this.attr("href");
-          var postSlug =
-            postLink.lastIndexOf("/#") > -1
-              ? basename(postLink.substring(0, postLink.lastIndexOf("/#"))) +
-                basename(postLink)
-              : basename(postLink);
-          var postAnchor =
-            postSlug.lastIndexOf("#") !== -1
-              ? postSlug.substring(postSlug.lastIndexOf("#"))
-              : false;
-          var dataDivID = $this.attr("data-div")
-            ? "#" + $this.attr("data-div")
-            : fromPHP.containerID;
-          var dataBuddypress = $this.attr("data-buddypress");
-          var loader =
-            '<img class="loading" src="' +
-            fromPHP.pluginUrl +
-            '/images/loading.gif" />';
-          clickedURL = document.activeElement;
+			if (clickedURL && typeof clickedURL.focus === 'function') {
+				clickedURL.focus();
+			}
 
-          // prevent link from being followed
-          e.preventDefault();
+			var nowURL =
+				window.location.pathname + window.location.search + window.location.hash;
+			if (nowURL !== originalURL) {
+				window.history.replaceState('', '', originalURL);
+			}
+		}
 
-          // display loading animation or in this case static content
-          if (fromPHP.loader) {
-            modalContent.html(loader);
-          }
+		// Close modal listeners.
+		$document
+			.on('keyup', function (e) {
+				if ((e.key === 'Escape' || e.keyCode === 27) && popupOpen()) {
+					hideModal(currentURL);
+				}
+			})
+			.on('click', function (e) {
+				if (!popupOpen()) {
+					return;
+				}
+				var $target = $(e.target);
+				var currentTargetIsLink =
+					e.target instanceof HTMLAnchorElement ||
+					$target.closest('.' + fromPHP.modalLinkClass).length > 0;
 
-          // Load content from external
-          if ($this.isExternal()) {
-            // load external content using iframe method
-            if ($(this).hasClass("iframe") || fromPHP.iframe) {
-              var iframeCode =
-                '<iframe src="' +
-                $(this).attr("href") +
-                '" width="100%"' +
-                ' height="600px" frameborder="0"></iframe>';
-              modalContent.html(iframeCode);
-            }
-            // load external content normally
-            else {
-              $.ajaxPrefilter(function (options) {
-                if (options.crossDomain && jQuery.support.cors) {
-                  var http =
-                    window.location.protocol === "http:" ? "http:" : "https:";
-                  options.url =
-                    http + "//cors-anywhere.herokuapp.com/" + options.url;
-                  //options.url = "http://cors.corsproxy.io/url=" + options.url;
-                }
-              });
+				if (!currentTargetIsLink) {
+					hideModal(currentURL);
+				}
+			})
+			.on('click', '.close-modal', function () {
+				if (popupOpen()) {
+					hideModal(currentURL);
+				}
+			})
+			.on('click', '.wp-post-modal, .modal-content', function (e) {
+				e.stopPropagation();
+			});
 
-              $.get(postLink, function (html) {
-                modalContent.html($(html).find(dataDivID).html());
-              });
-            }
-          }
-          // Load content from internal page
-          else {
-            // when loading buddy press profile
-            if (dataBuddypress) {
-              modalContent.load(postLink + " #buddypress");
-            }
-            // load internal content using iframe method
-            else if ($(this).hasClass("iframe")) {
-              var iframeCode =
-                '<iframe src="' +
-                $(this).attr("href") +
-                '" width="100%"' +
-                ' height="600px" frameborder="0"></iframe>';
-              modalContent.html(iframeCode);
-            }
-            // when loading any other type of content
-            else {
-              // use the rest method
-              if (fromPHP.restMethod || $(this).hasClass("rest")) {
-                $.get(
-                  fromPHP.siteUrl +
-                    "/wp-json/wp-post-modal/v1/any-post-type?slug=" +
-                    postSlug,
-                  function (response) {
-                    $.when(modalContent.html(response.post_content)).done(
-                      function () {
-                        // scroll to anchor
-                        setTimeout(function () {
-                          if (postAnchor) {
-                            $(".modal-wrapper").animate(
-                              {
-                                scrollTop: $(
-                                  "#modal-content " + postAnchor
-                                ).offset().top,
-                              },
-                              300
-                            );
-                          }
-                        }, 200);
-                      }
-                    );
-                  }
-                );
-              }
-              // use the default method
-              else {
-                $.get(postLink, function (html) {
-                  var content = $(html).find(dataDivID),
-                    htmlContent =
-                      html.indexOf("<html") > -1
-                        ? $(html).find(dataDivID).html()
-                        : html;
+		// Initialize modal functionality.
+		function initModal() {
+			if ($window.width() < breakpoint) {
+				return;
+			}
 
-                  if (content[0]) {
-                    $.when(modalContent.html(htmlContent)).done(function () {
-                      // scroll to anchor
-                      setTimeout(function () {
-                        if (postAnchor) {
-                          $(".modal-wrapper").animate(
-                            {
-                              scrollTop: $(
-                                "#modal-content " + postAnchor
-                              ).offset().top,
-                            },
-                            300
-                          );
-                        }
-                      }, 200);
-                    });
-                  }
-                  // fallback to load method
-                  else {
-                    modalContent.load(postLink, function () {
-                      modalContent.html(
-                        $(modalContent.html()).find(dataDivID).html()
-                      );
+			var modalUrl = getUrlParameter(fromPHP.modalLinkClass);
 
-                      setTimeout(function () {
-                        if (postAnchor) {
-                          $(".modal-wrapper").animate(
-                            {
-                              scrollTop: $(
-                                "#modal-content " + postAnchor
-                              ).offset().top,
-                            },
-                            300
-                          );
-                        }
-                      }, 200);
-                    });
-                  }
-                });
-              }
-            }
-          }
+			// Open modal from URL query parameter (same-origin URLs only for security).
+			if (typeof modalUrl === 'string' && isSameOriginUrl(modalUrl)) {
+				if (fromPHP.loader) {
+					$('#modal-content').empty().append(buildLoader());
+				}
 
-          // show modal
-          $(".modal-wrapper").fadeIn("fast", function () {
-            // if url state plugin setting is active
-            showModal(fromPHP.urlState ? postLink : "", $this.isExternal());
-          });
-        });
-      }
-    }
+				$.get(modalUrl, function (html) {
+					var htmlContent =
+						typeof html === 'string' && html.indexOf('<html') > -1
+							? $(html).find(fromPHP.containerID).html()
+							: html;
 
-    // Initiate modal if not IE11
-    if (!disablePopup) initModal();
-  });
+					$('#modal-content').html(htmlContent);
+				});
 
-  // Window load
-  $(window).on("load", function () {
-    if (fromPHP.customizing) modalCustomizer();
-  });
+				$('.modal-wrapper').fadeIn('fast', function () {
+					showModal('', false);
+				});
+			}
+
+			// Handle clicks on modal links.
+			$('body').on('click', '.' + fromPHP.modalLinkClass, function (e) {
+				var $trigger = $(this);
+				var modalContent = $('#modal-content');
+				var $this =
+					$trigger.attr('href') !== undefined
+						? $trigger
+						: $trigger.find('a').first();
+				var postLink = $this.attr('href');
+
+				if (!postLink) {
+					return;
+				}
+
+				var postSlug =
+					postLink.lastIndexOf('/#') > -1
+						? basename(postLink.substring(0, postLink.lastIndexOf('/#'))) +
+							basename(postLink)
+						: basename(postLink);
+				var hashIndex = postSlug.lastIndexOf('#');
+				var postAnchor = hashIndex !== -1 ? postSlug.substring(hashIndex) : false;
+				var cleanSlug = hashIndex !== -1 ? postSlug.substring(0, hashIndex) : postSlug;
+				var dataDivID = $this.attr('data-div')
+					? '#' + $this.attr('data-div')
+					: fromPHP.containerID;
+				var dataBuddypress = $this.attr('data-buddypress');
+				var isExternalLink = $this.isExternal();
+
+				clickedURL = document.activeElement;
+				e.preventDefault();
+
+				if (fromPHP.loader) {
+					modalContent.empty().append(buildLoader());
+				}
+
+				if (isExternalLink) {
+					if ($trigger.hasClass('iframe') || fromPHP.iframe) {
+						modalContent.empty().append(createIframeElement(postLink));
+					} else {
+						$.get(postLink)
+							.done(function (html) {
+								modalContent.html($(html).find(dataDivID).html());
+							})
+							.fail(function () {
+								// Fallback to iframe if cross-origin fetch is blocked by CORS.
+								modalContent.empty().append(createIframeElement(postLink));
+							});
+					}
+				} else if (dataBuddypress) {
+					modalContent.load(postLink + ' #buddypress');
+				} else if ($trigger.hasClass('iframe')) {
+					modalContent.empty().append(createIframeElement(postLink));
+				} else if (fromPHP.restMethod || $trigger.hasClass('rest')) {
+					var restBase =
+						fromPHP.restUrl ||
+						String(fromPHP.siteUrl || '').replace(/\/+$/, '') +
+							'/wp-json/wp-post-modal/v1/any-post-type';
+					var separator = restBase.indexOf('?') > -1 ? '&' : '?';
+
+					$.get(restBase + separator + 'slug=' + encodeURIComponent(cleanSlug), function (response) {
+						if (response && typeof response.post_content === 'string') {
+							$.when(modalContent.html(response.post_content)).done(function () {
+								scrollToAnchor(postAnchor);
+							});
+						}
+					});
+				} else {
+					$.get(postLink, function (html) {
+						var $parsed = $(html);
+						var $content = $parsed.find(dataDivID);
+						var htmlContent =
+							typeof html === 'string' && html.indexOf('<html') > -1
+								? $content.html()
+								: html;
+
+						if ($content.length) {
+							$.when(modalContent.html(htmlContent)).done(function () {
+								scrollToAnchor(postAnchor);
+							});
+						} else {
+							modalContent.load(postLink, function () {
+								modalContent.html($(modalContent.html()).find(dataDivID).html());
+								scrollToAnchor(postAnchor);
+							});
+						}
+					});
+				}
+
+				$('.modal-wrapper').fadeIn('fast', function () {
+					showModal(fromPHP.urlState ? postLink : '', isExternalLink);
+				});
+			});
+		}
+
+		if (!disablePopup) {
+			initModal();
+		}
+	});
+
+	// Window load.
+	$(window).on('load', function () {
+		if (typeof window.fromPHP !== 'undefined' && fromPHP.customizing) {
+			modalCustomizer();
+		}
+	});
 })(jQuery);

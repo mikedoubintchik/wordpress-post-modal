@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Fired during plugin deactivation
  *
@@ -9,6 +8,11 @@
  * @package    WP_Post_Modal
  * @subpackage WP_Post_Modal/includes
  */
+
+// If this file is called directly, abort.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 /**
  * Fired during plugin deactivation.
@@ -20,20 +24,14 @@
  * @subpackage WP_Post_Modal/includes
  * @author     Allure Web Solutions <info@allurewebsolutions.com>
  */
-class WP_Post_Modal_Deactivator
-{
+class WP_Post_Modal_Deactivator {
 
 	/**
-	 * Short Description. (use period)
-	 *
-	 * Long Description.
+	 * Clean up temporary activation state on deactivation while preserving user settings.
 	 *
 	 * @since    1.0.0
 	 */
-	public static function deactivate()
-	{
-		update_option('wp_post_modal_breakpoint', '');
-		update_option('wp_post_modal_wrapping', '');
-		update_option('wp_post_modal_button', '');
+	public static function deactivate() {
+		delete_option( 'wp-post-modal_do_activation_redirect' );
 	}
 }
